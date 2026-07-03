@@ -1,7 +1,6 @@
 /***************************************************************************
-Purpose: This class is being used to get errors from an input parser and 
-            a model. It takes all the errors and put them in an array in
-            order to be sent to a view to display them.       
+Purpose: Renders errors from the input parser or the work item form
+            services inside the control container.
 ***************************************************************************/
 
 // shows the errors in the control container rather than the control.
@@ -9,31 +8,39 @@ export class ErrorView {
 
     constructor(error: string) {
         // container div
-        var errorContainer = $("<div />");
-        errorContainer.addClass("errorContainer");
+        const errorContainer = document.createElement("div");
+        errorContainer.classList.add("errorContainer");
 
-        var rdiv = $("<div/>").addClass("rightDiv");
-        var ldiv = $("<div/>");
+        const rdiv = document.createElement("div");
+        rdiv.classList.add("rightDiv");
+        const icon = document.createElement("span");
+        icon.classList.add("errorIcon");
+        icon.textContent = "⚠";
+        rdiv.appendChild(icon);
 
-        var icon = $("<span class='bowtie-icon bowtie-status-error'></span>");
-        rdiv.append(icon);
+        const ldiv = document.createElement("div");
 
-        var warning = $("<span></span>").text(error).attr("title", error);
-        var help = $("<span></span>").text("For more information click ");
+        const warning = document.createElement("span");
+        warning.textContent = error;
+        warning.title = error;
 
-        var a = $("<a> </a>");
-        a.attr("href", "https://www.visualstudio.com/en-us/docs/work/customize/customize-work");
-        a.attr("target", "_blank");
-        a.text("here.");
-        help.append(a);
+        const help = document.createElement("span");
+        help.textContent = "For more information click ";
 
-        ldiv.append(warning);
-        ldiv.append($("<br/>"));
-        ldiv.append(help);
+        const link = document.createElement("a");
+        link.href = "https://learn.microsoft.com/en-us/azure/devops/organizations/settings/work/customize-process";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "here.";
+        help.appendChild(link);
 
-        errorContainer.append(rdiv);
-        errorContainer.append(ldiv);
+        ldiv.appendChild(warning);
+        ldiv.appendChild(document.createElement("br"));
+        ldiv.appendChild(help);
 
-        $('body').empty().append(errorContainer);
+        errorContainer.appendChild(rdiv);
+        errorContainer.appendChild(ldiv);
+
+        document.body.replaceChildren(errorContainer);
     }
 }

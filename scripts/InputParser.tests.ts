@@ -1,11 +1,10 @@
 
 import { expect } from 'chai';
-import { InputParser } from "./InputParser";
-import { IOption } from "./IOption"
+import { InputParser, InputsDictionary } from "./InputParser";
 
 describe("InputParser", () => {
 
-    const bestCaseDict: IDictionaryStringTo<string> = {
+    const bestCaseDict: InputsDictionary = {
         "FieldName": "Priority",
         "Colors": "red;orange;yellow;blue",
         "Values": "0;1;2;3",
@@ -17,10 +16,41 @@ describe("InputParser", () => {
         expect(InputParser.getFieldName(bestCaseDict)).to.be.deep.equal("Priority");
     });
 
-    it("throws when field name not specified", () => {
-        expect(() => InputParser.getFieldName({
+    it("defaults to the Priority field when field name not specified", () => {
+        expect(InputParser.getFieldName({
             "FieldName": ""
-        })).throw("FieldName not specified.");
+        })).to.be.equal("Microsoft.VSTS.Common.Priority");
+    });
+
+    it("uses priority colors and labels for the Priority field when none are configured", () => {
+        expect(InputParser.getOptions({
+            "FieldName": "Microsoft.VSTS.Common.Priority"
+        }, ["1", "2", "3", "4"])).to.be.deep.equal([
+            { value: "1", color: "#d13438", label: "Critical" },
+            { value: "2", color: "#ca5010", label: "High" },
+            { value: "3", color: "#ffb900", label: "Medium" },
+            { value: "4", color: "#107c10", label: "Low" }]);
+    });
+
+    it("prefers configured colors and labels over priority defaults", () => {
+        expect(InputParser.getOptions({
+            "FieldName": "Microsoft.VSTS.Common.Priority",
+            "Colors": "red;orange;yellow;blue",
+            "Labels": "Urgent;Soon;Later;Never"
+        }, ["1", "2", "3", "4"])).to.be.deep.equal([
+            { value: "1", color: "red", label: "Urgent" },
+            { value: "2", color: "orange", label: "Soon" },
+            { value: "3", color: "yellow", label: "Later" },
+            { value: "4", color: "blue", label: "Never" }]);
+    });
+
+    it("does not apply priority defaults when the allowed values are customized", () => {
+        expect(InputParser.getOptions({
+            "FieldName": "Microsoft.VSTS.Common.Priority"
+        }, ["1", "2", "3"])).to.be.deep.equal([
+            { value: "1", color: "red", label: "" },
+            { value: "2", color: "yellow", label: "" },
+            { value: "3", color: "blue", label: "" }]);
     });
 
     it("returns an array of interfaces", () => {

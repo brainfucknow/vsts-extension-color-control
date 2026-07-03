@@ -1,7 +1,7 @@
 {
-    "id": "color-control-dev",
-    "name": "Color Form Control (dev)",
-    "publisher": "ms-devlabs",
+    "id": "priority-color-control-dev",
+    "name": "Priority color control (dev)",
+    "publisher": "brainfucknow",
     "public": false,
     "baseUri": "https://localhost:9090"
 }

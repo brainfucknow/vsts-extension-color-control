@@ -63,7 +63,7 @@ describe("Model", () => {
 
     // Tests for a selected value that is undefined
     it("throws exception for selected value that is undefined", () => {
-        expect(() => model.setSelectedValue(undefined)).throws("Undefined value");
+        expect(() => model.setSelectedValue(undefined as any)).throws("Undefined value");
     });
 
     // Tests for the previous option of the first selected option, edge case

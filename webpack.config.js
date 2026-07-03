@@ -1,63 +1,57 @@
 const path = require("path");
-const fs = require("fs");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
 
-module.exports = {
-    mode: "development",
-    target: "web",
-    entry: {
-        app: "./scripts/app.ts"
-    },
-    output: {
-        filename: "scripts/[name].js",
-        publicPath: "https://localhost:9090/dist",
-        libraryTarget: "amd"
-    },
+module.exports = (env, argv) => {
+    const isDev = argv.mode !== "production";
 
-    devServer: {
-        https: true,
-        port: 9090,
-        open: true
-    },
-    externals: [
-        /^VSS\/.*/, /^TFS\/.*/, /^q$/
-    ],
-    devtool: 'inline-source-map',
-    resolve: {
-        extensions: [".ts", ".tsx", ".js"],
-        alias: {
-            "vss-web-extension-sdk": path.resolve(__dirname, "node_modules/vss-web-extension-sdk/lib/VSS.SDK"),
-            "chai": path.resolve(__dirname, "node_modules/chai/lib")            
+    return {
+        target: "web",
+        entry: {
+            app: "./scripts/app.ts"
         },
-        modules: [path.resolve("."), "node_modules"]
-    },
-    module: {
-        rules: [
-            {
-                test: /\.tsx?$/,
-                use: "ts-loader"
-            },
-            {
-                test: /\.css$/,
-                use: ["style-loader", "css-loader"]
-            },
-            {
-                test: /\.(png|svg|jpg|gif|html)$/,
-                use: "file-loader"
+        output: {
+            filename: "scripts/[name].js",
+            path: path.resolve(__dirname, "dist"),
+            publicPath: isDev ? "https://localhost:9090/" : "",
+            clean: true
+        },
+        devtool: isDev ? "inline-source-map" : "source-map",
+        devServer: {
+            server: "https",
+            port: 9090,
+            static: {
+                directory: path.resolve(__dirname, "dist")
             }
-        ]
-    },
-    plugins: [
-        new CopyWebpackPlugin({
-            patterns: [
-                { from: "./node_modules/vss-web-extension-sdk/lib/VSS.SDK.min.js", to: "./dist/VSS.SDK.min.js" },
-                { from: "**/*.css", to: "./styles", context: "styles" },
-                { from: "*.html", to: "./", context: "." },
-                { from: "**/*", to: "./img", context: "img" },
-                { from: "**/*", to: "./images", context: "images" },
-                { from: "./azure-devops-extension.json", to: "azure-devops-extension.json" },
-                { from: "./readme.md", to: "readme.md" }
+        },
+        resolve: {
+            extensions: [".ts", ".js"]
+        },
+        module: {
+            rules: [
+                {
+                    test: /\.ts$/,
+                    loader: "ts-loader",
+                    exclude: /node_modules/,
+                    options: {
+                        compilerOptions: {
+                            noEmit: false
+                        }
+                    }
+                },
+                {
+                    test: /\.css$/,
+                    use: ["style-loader", "css-loader"]
+                }
             ]
-        })
-    ]
+        },
+        plugins: [
+            new CopyWebpackPlugin({
+                patterns: [
+                    { from: "index.html", to: "." },
+                    { from: "styles/*.css", to: "." },
+                    { from: "img/*", to: "." }
+                ]
+            })
+        ]
+    };
 };

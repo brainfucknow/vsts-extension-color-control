@@ -1,134 +1,127 @@
-
-
-import { IOption } from "./IOption";
 import { Model } from "./model";
 
 /**
- * Class colorRow returns the view of a single value, given the parameters allowedValue, color,
- * label, and whether or not it's selected.
+ * Class ColorRow renders the view of a single value, given the parameters
+ * allowedValue, color and label.
  */
-export class colorRow {
+export class ColorRow {
 
-    private _row: JQuery;
+    private _row: HTMLDivElement;
 
     constructor(public allowedValue: string, public color: string, public label: string) {
-
+        this._row = document.createElement("div");
     }
 
     // creates the row
-    public create(): JQuery {
+    public create(): HTMLDivElement {
 
         // row div
-        this._row = $("<div> </div>").attr("role", "radio");
-        this._row.data("value", this.allowedValue);
-        this._row.addClass("row");
+        this._row.setAttribute("role", "radio");
+        this._row.dataset.value = this.allowedValue;
+        this._row.classList.add("row");
 
         // color div
-        var valueColor = $("<div> </div>");
-        valueColor.addClass("valueColor");
-        var color = this.color;
-        valueColor.css("background-color", this.color)
-        this._row.append(valueColor);
+        const valueColor = document.createElement("div");
+        valueColor.classList.add("valueColor");
+        valueColor.style.backgroundColor = this.color;
+        this._row.appendChild(valueColor);
 
         // label div
-        var valueLabel = $("<div> </div>");
-        valueLabel.addClass("valueLabel");
-        valueLabel.attr("title", this.label);
-        if (!this.label) {
-            valueLabel.text(this.allowedValue);
-        }
-        else {
-            valueLabel.text(this.allowedValue + " - " + this.label);
-        };
-        this._row.append(valueLabel);
+        const valueLabel = document.createElement("div");
+        valueLabel.classList.add("valueLabel");
+        valueLabel.title = this.label;
+        valueLabel.textContent = this.label
+            ? `${this.allowedValue} - ${this.label}`
+            : this.allowedValue;
+        this._row.appendChild(valueLabel);
 
         // return the entire row to the control
         return this._row;
     }
 
     public select(focus: boolean): void {
-        this._row.addClass("selected");
-        this._row.attr("aria-checked", "true");
-        this._row.attr("tabindex", 0);
+        this._row.classList.add("selected");
+        this._row.setAttribute("aria-checked", "true");
+        this._row.tabIndex = 0;
         if (focus) {
             this._row.focus();
         }
     }
 
     public unselect(): void {
-        this._row.removeClass("selected");
-        this._row.attr("aria-checked", "false");
-        this._row.attr("tabindex", -1);
+        this._row.classList.remove("selected");
+        this._row.setAttribute("aria-checked", "false");
+        this._row.tabIndex = -1;
+    }
+
+    public element(): HTMLDivElement {
+        return this._row;
     }
 }
 
 /**
- * Class colorControl returns a container that renders each row, the selected value,
- * and a function that allows the user to change the selected value.
+ * Class ColorControl renders a container with each row, highlights the selected
+ * value, and lets the user change the selected value by mouse or keyboard.
  */
-export class colorControl {
+export class ColorControl {
 
-    public rows: colorRow[] = [];
+    public rows: ColorRow[] = [];
+    private _container: HTMLDivElement;
 
-    constructor(private model: Model, private onItemClicked: Function, private onNextItem: Function, private onPreviousItem: Function) {
+    constructor(
+        private model: Model,
+        private onItemClicked: (value: string) => void,
+        private onNextItem: () => void,
+        private onPreviousItem: () => void
+    ) {
+        this._container = document.createElement("div");
         this.init();
     }
 
     // creates the container
     public init(): void {
 
-        var container = $("<div role='radiogroup'> </div>");
-        container.addClass("container");
-        container.attr('tabindex', '0');
+        this._container.setAttribute("role", "radiogroup");
+        this._container.classList.add("container");
+        this._container.tabIndex = 0;
 
-        var options = this.model.getOptions();
-
-        for (let option of options) {
-            var row = new colorRow(option.value, option.color, option.label);
+        for (const option of this.model.getOptions()) {
+            const row = new ColorRow(option.value, option.color, option.label);
             this.rows.push(row);
-            container.append(row.create());
+            this._container.appendChild(row.create());
             // checks if the row is selected and displays accordingly
             if (String(option.value) === this.model.getSelectedValue()) {
                 row.select(true);
-            }
-            else {
+            } else {
                 row.unselect();
             }
         }
 
-        // allows user to click, keyup, or keydown to change the selected value.
-        $(document).click((evt ) => {
+        // allows user to click or use arrow keys to change the selected value.
+        document.addEventListener("click", (evt) => {
             this._click(evt);
-        }).bind('keydown', (evt) => {
-            if (evt.keyCode == 40 || evt.keyCode == 39) {
+        });
+        document.addEventListener("keydown", (evt) => {
+            if (evt.key === "ArrowDown" || evt.key === "ArrowRight") {
                 // According to ARIA accessibility guide, both down and right arrows should be used.
-                if (this.onNextItem) {
-                    this.onNextItem();
-                    evt.preventDefault();
-                }
-            }
-            else if (evt.keyCode == 38 || evt.keyCode == 37) {
+                this.onNextItem();
+                evt.preventDefault();
+            } else if (evt.key === "ArrowUp" || evt.key === "ArrowLeft") {
                 // According to ARIA accessibility guide, both up and left arrows should be used.
-                if (this.onPreviousItem) {
-                    this.onPreviousItem();
-                    evt.preventDefault();
-                }
+                this.onPreviousItem();
+                evt.preventDefault();
             }
         });
 
-        $('body').empty().append(container);
-
-        $(document).ready(() => {
-            this._scroll();
-        });
+        document.body.replaceChildren(this._container);
+        this._scroll();
     }
 
     public update(value: string, focus: boolean): void {
-        for (let row of this.rows) {
-            if (row.allowedValue == value) {
+        for (const row of this.rows) {
+            if (row.allowedValue === value) {
                 row.select(focus);
-            }
-            else {
+            } else {
                 row.unselect();
             }
         }
@@ -136,20 +129,16 @@ export class colorControl {
     }
 
     private _scroll(): void {
-        let scrollTo = $("div.row.selected");
-
-        if (scrollTo.length) {
-            if (scrollTo.offset().top > $(".container").height()) {
-                $(".container").scrollTop(
-                    scrollTo.offset().top - $(".container").offset().top + $(".container").scrollTop()
-                );
-            }
+        const selected = this._container.querySelector<HTMLElement>("div.row.selected");
+        if (selected) {
+            selected.scrollIntoView({ block: "nearest" });
         }
     }
 
-    private _click(evt): void {
-        let itemClicked = $(evt.target).closest(".row").data("value");
-        if (itemClicked != null && $.isFunction(this.onItemClicked)) {
+    private _click(evt: MouseEvent): void {
+        const row = (evt.target as HTMLElement).closest<HTMLElement>(".row");
+        const itemClicked = row?.dataset.value;
+        if (itemClicked != null) {
             this.onItemClicked(itemClicked);
         }
     }
