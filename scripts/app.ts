@@ -34,8 +34,9 @@ SDK.ready().then(() => {
                 return;
             }
             const changedValue = args.changedFields[controller.getFieldName()];
-            if (changedValue !== undefined && changedValue !== null) {
-                controller.updateExternal(String(changedValue));
+            if (changedValue !== undefined) {
+                // null means the field was cleared; clear the selection too.
+                controller.updateExternal(changedValue === null ? "" : String(changedValue));
             }
         }
     };

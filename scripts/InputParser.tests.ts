@@ -53,6 +53,16 @@ describe("InputParser", () => {
             { value: "3", color: "blue", label: "" }]);
     });
 
+    it("does not apply priority defaults to four allowed values that are not the standard 1-4", () => {
+        expect(InputParser.getOptions({
+            "FieldName": "Microsoft.VSTS.Common.Priority"
+        }, ["0", "1", "2", "3"])).to.be.deep.equal([
+            { value: "0", color: "red", label: "" },
+            { value: "1", color: "orange", label: "" },
+            { value: "2", color: "yellow", label: "" },
+            { value: "3", color: "blue", label: "" }]);
+    });
+
     it("returns an array of interfaces", () => {
         expect(InputParser.getOptions(bestCaseDict, bestCaseValues)).to.be.deep.equal([
             { value: "1", color: "red", label: "Critical" },

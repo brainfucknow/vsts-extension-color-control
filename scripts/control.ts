@@ -3,6 +3,7 @@
  */
 import * as SDK from "azure-devops-extension-sdk";
 import {
+    FieldType,
     IWorkItemFormService,
     WorkItemTrackingServiceIds
 } from "azure-devops-extension-api/WorkItemTracking";
@@ -52,14 +53,19 @@ export class Controller {
                 WorkItemTrackingServiceIds.WorkItemFormService
             );
 
-            const [rawAllowedValues, rawCurrentValue] = await Promise.all([
+            const [rawAllowedValues, rawCurrentValue, fields] = await Promise.all([
                 service.getAllowedFieldValues(this._fieldName),
-                service.getFieldValue(this._fieldName)
+                service.getFieldValue(this._fieldName),
+                service.getFields()
             ]);
 
             let allowedValues = (rawAllowedValues as (string | number)[]).map(String);
-            // Integer-backed fields (like Priority) should be ordered numerically.
-            if (typeof rawCurrentValue === "number" || allowedValues.every((v) => v !== "" && !isNaN(Number(v)))) {
+            // Numeric-backed fields (like Priority) should be ordered numerically.
+            // String picklists keep the configured order, even when the values look numeric.
+            const field = fields.find(
+                (f) => f.referenceName.toLowerCase() === this._fieldName.toLowerCase()
+            );
+            if (field && (field.type === FieldType.Integer || field.type === FieldType.Double)) {
                 allowedValues = allowedValues.sort((a, b) => Number(a) - Number(b));
             }
 

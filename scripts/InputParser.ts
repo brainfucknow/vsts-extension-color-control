@@ -8,6 +8,9 @@ export class InputParser {
     /** The field this control targets when none is configured. */
     public static readonly DEFAULT_FIELD_NAME = "Microsoft.VSTS.Common.Priority";
 
+    /** The standard allowed values of the Priority field. */
+    public static readonly PRIORITY_VALUES = ["1", "2", "3", "4"];
+
     /** Default colors for the standard Priority field (values 1-4). */
     public static readonly PRIORITY_COLORS = ["#d13438", "#ca5010", "#ffb900", "#107c10"];
 
@@ -71,7 +74,8 @@ export class InputParser {
      */
     private static _isDefaultPriority(inputs: InputsDictionary, allowedValues: string[]): boolean {
         return InputParser.getFieldName(inputs) === InputParser.DEFAULT_FIELD_NAME
-            && allowedValues.length === InputParser.PRIORITY_COLORS.length;
+            && allowedValues.length === InputParser.PRIORITY_VALUES.length
+            && allowedValues.every((value, i) => value === InputParser.PRIORITY_VALUES[i]);
     }
     /**
      * Parses {string} rawInput, converting the input to an array of values.
