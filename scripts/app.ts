@@ -1,33 +1,46 @@
-/// <reference types="vss-web-extension-sdk" />
+import * as SDK from "azure-devops-extension-sdk";
+import {
+    IWorkItemFieldChangedArgs,
+    IWorkItemFormService,
+    IWorkItemLoadedArgs,
+    IWorkItemNotificationListener,
+    WorkItemTrackingServiceIds
+} from "azure-devops-extension-api/WorkItemTracking";
 import { Controller } from "./control";
-import * as ExtensionContracts from "TFS/WorkItemTracking/ExtensionContracts";
-import { WorkItemFormService } from "TFS/WorkItemTracking/Services";
 
-// save on ctr + s
-$(window).bind("keydown", function (event) {
-    if (event.ctrlKey || event.metaKey) {
-        if (String.fromCharCode(event.which) === "S") {
-            event.preventDefault();
-            WorkItemFormService.getService().then((service) => service.beginSaveWorkItem($.noop, $.noop));
-        }
+// Save the work item on ctrl/cmd + s while the control has focus.
+window.addEventListener("keydown", (event: KeyboardEvent) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        SDK.getService<IWorkItemFormService>(WorkItemTrackingServiceIds.WorkItemFormService)
+            .then((service) => service.save())
+            .catch(() => {
+                // Ignore save errors triggered from the shortcut; the form surfaces them.
+            });
     }
 });
 
-var control: Controller;
+SDK.init({ loaded: false, applyTheme: true });
 
-var provider = () => {
-    debugger
-    return {
-        onLoaded: (workItemLoadedArgs: ExtensionContracts.IWorkItemLoadedArgs) => {
-            control = new Controller();
+SDK.ready().then(() => {
+    let controller: Controller | undefined;
+
+    const listener: Partial<IWorkItemNotificationListener> = {
+        onLoaded: (_args: IWorkItemLoadedArgs) => {
+            controller = new Controller();
         },
-        onFieldChanged: (fieldChangedArgs: ExtensionContracts.IWorkItemFieldChangedArgs) => {
-            var changedValue = fieldChangedArgs.changedFields[control.getFieldName()];
+        onFieldChanged: (args: IWorkItemFieldChangedArgs) => {
+            if (!controller) {
+                return;
+            }
+            const changedValue = args.changedFields[controller.getFieldName()];
             if (changedValue !== undefined) {
-                control.updateExternal(changedValue);
+                // null means the field was cleared; clear the selection too.
+                controller.updateExternal(changedValue === null ? "" : String(changedValue));
             }
         }
-    }
-};
+    };
 
-VSS.register(VSS.getContribution().id, provider);
+    SDK.register(SDK.getContributionId(), listener);
+    SDK.notifyLoadSucceeded();
+});

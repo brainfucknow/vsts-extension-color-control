@@ -1,48 +1,35 @@
-# Note
-This extension has been deprecated and is no longer supported. Existing installations will continue to work but we recommend planning for the extension to be uninstalled since it is no longer maintained.
+# Priority color control
 
-> Currently only available on TFS 2017 or later and Visual Studio Team Services. 
+Show the Priority field as a color-coded picklist on the work item form.
+
+This is a modernized fork of the deprecated Microsoft DevLabs "Color picklist control", rebuilt on the current Azure DevOps extension SDK and focused on the Priority field: drop the control on a form and it binds to `Microsoft.VSTS.Common.Priority` with sensible colors and labels (1 Critical, 2 High, 3 Medium, 4 Low) — no configuration required.
 
 ![Work item form](img/form.png)
 
 # Help your team identify how critical certain items are
 ![Priority](img/priority.png)
 
-# Create a visual language for fields
+# Works for other picklist fields too
+Point the control at any String or Integer field with allowed values and define your own colors and labels.
+
 ![Business Value](img/businessValue.png)
 
 # How to get started
-## Visual Studio Team Services
 
-Navigate to your work item form customization page and add a color picklist control.
+Navigate to your process customization page, pick a work item type, and add the "Priority color control" to the layout.
 
 ![Layout Customization](img/layoutCustomization.png)
 
-Edit the control so it can use the right field, labels, and colors.
+Leave the field input empty to use the Priority defaults, or edit the control to use another field with custom labels and colors.
 
 ![Configuration](img/configuration.png)
 
-## TFS On-Premise 
+# Source code
 
-We recommend TFS 2015 RC2 and higher when running this extension.
+The [source](https://github.com/brainfucknow/vsts-extension-color-control) for this extension can be found on GitHub - feel free to take, fork and extend.
 
-[Learn more](https://github.com/Microsoft/vsts-extension-color-control/blob/master/README.md) about how to customize the color control directly on XML.
+It is based on the original [Microsoft DevLabs extension](https://github.com/microsoft/vsts-extension-color-control), created by Alison Chow, Maria McLaughlin and Nelson Troncoso Aldas.
 
-# Source code 
+# Feedback
 
-The [source](https://github.com/Microsoft/vsts-extension-color-control) for this extension can be found on Github - feel free to take, fork and extend. 
-
-You can also learn how to build your own custom control extension for the work item form [here](https://www.visualstudio.com/en-us/docs/integrate/extensions/develop/custom-control). 
-
-# Contributors
-
-We thank the following contributor(s) for this extension: Alison Chow, Maria McLaughlin and Nelson Troncoso Aldas. 
-
-# Feedback 
-
-We need your feedback! Here are some ways to connect with us:
-
-* Add a review below.
-* Report issues in [GitHub](https://github.com/Microsoft/vsts-extension-color-control/issues).
-
-> Microsoft DevLabs is an outlet for experiments from Microsoft, experiments that represent some of the latest ideas around developer tools. Solutions in this category are designed for broad usage, and you are encouraged to use and provide feedback on them; however, these extensions are not supported nor are any commitments made as to their longevity.
+Report issues on [GitHub](https://github.com/brainfucknow/vsts-extension-color-control/issues).

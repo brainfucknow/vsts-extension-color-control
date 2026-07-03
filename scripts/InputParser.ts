@@ -1,28 +1,41 @@
-
 import { IOption } from "./IOption"
-import { Colors} from "./colors"
+import { Colors } from "./colors"
+
+export type InputsDictionary = { [key: string]: string };
 
 export class InputParser {
+
+    /** The field this control targets when none is configured. */
+    public static readonly DEFAULT_FIELD_NAME = "Microsoft.VSTS.Common.Priority";
+
+    /** The standard allowed values of the Priority field. */
+    public static readonly PRIORITY_VALUES = ["1", "2", "3", "4"];
+
+    /** Default colors for the standard Priority field (values 1-4). */
+    public static readonly PRIORITY_COLORS = ["#d13438", "#ca5010", "#ffb900", "#107c10"];
+
+    /** Default labels for the standard Priority field (values 1-4). */
+    public static readonly PRIORITY_LABELS = ["Critical", "High", "Medium", "Low"];
+
     /**
      * Parses and gets a FieldName from a dictionary.
-     * @param {IDictionaryStringTo<string>} inputs - The dictionary has the structure:
+     * @param {InputsDictionary} inputs - The dictionary has the structure:
      *   {
-     *      "FieldName": "Priority",
+     *      "FieldName": "Microsoft.VSTS.Common.Priority",
      *      "Colors": "red;orange;yellow;blue",
-     *      "Values": "0;1;2;3",
      *      "Labels": "Critical;High;Medium;Low"
      *   }
-     * @return {string} The FieldName 
-     * @throws Will throw an {string} error if a FieldName is not specified in the dictionary.
+     * @return {string} The FieldName, defaulting to Microsoft.VSTS.Common.Priority
+     *         when none is configured.
      */
-    public static getFieldName(inputs: IDictionaryStringTo<string>): string {
+    public static getFieldName(inputs: InputsDictionary): string {
         if (inputs["FieldName"]) {
             return inputs["FieldName"];
         }
-        throw ("FieldName not specified.")
+        return InputParser.DEFAULT_FIELD_NAME;
     }
     /**
-     * Parses the inputs from a {IDictionaryStringTo<string>} dictionary.
+     * Parses the inputs from a {InputsDictionary} dictionary.
      * @return an array of Interfaces of the structure: {
      *           value: values[i],
      *           color: colors[i],
@@ -30,18 +43,23 @@ export class InputParser {
      *       }
      * @throws Will throw an {string} error if allowedValues are not specified.
      */
-    public static getOptions(inputs: IDictionaryStringTo<string>, allowedValues: string[]): IOption[] {
+    public static getOptions(inputs: InputsDictionary, allowedValues: string[]): IOption[] {
         if (allowedValues && allowedValues.length) {
-            let colors: string[] = [];
-            let inputColors: string[] = [];
-            let labels: string[] = [];
-            let inputLabels: string[] = [];
+            let inputColors = InputParser._extractInputs(inputs["Colors"]);
+            let inputLabels = InputParser._extractInputs(inputs["Labels"]);
 
-            inputColors = InputParser._extractInputs(inputs["Colors"]);
-            inputLabels = InputParser._extractInputs(inputs["Labels"]);
+            // The Priority field gets useful colors and labels out of the box.
+            if (InputParser._isDefaultPriority(inputs, allowedValues)) {
+                if (!inputColors.length) {
+                    inputColors = InputParser.PRIORITY_COLORS;
+                }
+                if (!inputLabels.length) {
+                    inputLabels = InputParser.PRIORITY_LABELS;
+                }
+            }
 
-            colors = InputParser._getColors(inputColors, allowedValues);
-            labels = InputParser._getLabels(inputLabels, allowedValues);
+            const colors = InputParser._getColors(inputColors, allowedValues);
+            const labels = InputParser._getLabels(inputLabels, allowedValues);
 
             return InputParser._buildOptions(allowedValues, colors, labels);
         } else {
@@ -49,14 +67,25 @@ export class InputParser {
         }
     }
     /**
-     * Parses {string} rawInput, converting the input to an array of values.
-     * @param {string} rawInput - The string consists of colors or labels 
-     *                            separated by ";"
-     * @return {string[]} inputs (either colors or labels)
-     * @static 
+     * True when the control is backed by the standard Priority field with its
+     * standard allowed values (1-4).
+     * @static
      * @private
      */
-    private static _extractInputs(rawInput: string): string[] {
+    private static _isDefaultPriority(inputs: InputsDictionary, allowedValues: string[]): boolean {
+        return InputParser.getFieldName(inputs) === InputParser.DEFAULT_FIELD_NAME
+            && allowedValues.length === InputParser.PRIORITY_VALUES.length
+            && allowedValues.every((value, i) => value === InputParser.PRIORITY_VALUES[i]);
+    }
+    /**
+     * Parses {string} rawInput, converting the input to an array of values.
+     * @param {string} rawInput - The string consists of colors or labels
+     *                            separated by ";"
+     * @return {string[]} inputs (either colors or labels)
+     * @static
+     * @private
+     */
+    private static _extractInputs(rawInput: string | undefined): string[] {
         if (rawInput) {
             return rawInput.split(";");
         }
@@ -71,7 +100,7 @@ export class InputParser {
      * @private
      */
     private static _getColors(inputColors: string[], values: string[]): string[] {
-        if(inputColors.length < values.length) {
+        if (inputColors.length < values.length) {
             //append default colors if we are given less colors than values
             return inputColors.concat(Colors.getColors(values.length).slice(inputColors.length));
         } else {
@@ -88,7 +117,7 @@ export class InputParser {
      * @private
      */
     private static _getLabels(inputLabels: string[], values: string[]): string[] {
-        // Values length can never be 0, labels length can be 0 or more 
+        // Values length can never be 0, labels length can be 0 or more
         // Defaults to empty string if less labels than values are provided
         return values.map((v, idx) => inputLabels[idx] || "");
     }
@@ -100,10 +129,9 @@ export class InputParser {
      * @private
      */
     private static _buildOptions(values: string[], colors: string[], labels: string[]): IOption[] {
-        let options: IOption[] = [];
-        let valuesLength: number = values.length;
+        const options: IOption[] = [];
 
-        for (let i = 0; i < valuesLength; i++) {
+        for (let i = 0; i < values.length; i++) {
             options.push({
                 value: values[i],
                 color: colors[i],

@@ -49,6 +49,6 @@ describe("Colors", () => {
 
     // Tests for invalid input of null 
     it("throws exception for invalid input of null/undefined", () => {
-        expect(() => Colors.getColors(null)).throws(("Incorrect input and no default colors can be provided"));
+        expect(() => Colors.getColors(null as any)).throws(("Incorrect input and no default colors can be provided"));
     });
 });
